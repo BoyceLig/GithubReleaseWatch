@@ -33,7 +33,7 @@
 
 ## 配置文件
 
-程序首次运行会在 **exe 同目录**生成 `config.json`，结构如下：
+发布包中不附带 `config.json`。启动时如果 **exe 同目录**没有该文件，程序会从内置模板自动生成并加载；已有配置不会被覆盖。请将程序解压到可写目录。配置示例：
 
 ```json
 {
@@ -89,7 +89,7 @@ dotnet run --project GithubReleaseWatch.Tests -- --browser
 ## 自动发布
 
 推送 `1.0.1` 或 `v1.0.1` 这样的版本标签后，GitHub Actions 自动校验版本、运行回归检查，并分别打包 Windows x64、x86、ARM64。
-每个架构独立生成 ZIP，保留 exe、DLL 和配置文件，**不合并单文件**。
+每个架构独立生成 ZIP，保留 exe、DLL、图标和许可证，**不合并单文件**，不附带用户配置文件。
 
 成功后会创建详情为空的 **草稿 Release** 并上传附件，你填写说明后再正式发布。普通代码推送或修改版本号不会触发打包。
 操作步骤和重试说明见 [自动发布说明](docs/RELEASING.md)。
@@ -129,7 +129,7 @@ assets/icon/                   # 图标生成脚本及导出的多尺寸图标
 
 `Views/Main` 下保留按刷新、仓库操作、版本卡片、滚动和配额拆分的主窗口代码。
 添加和编辑共用 `Views/Dialogs/RepositoryEditorWindow`。
-默认配置在 `Resources/Defaults/config.json`，运行时仍使用 exe 同目录的 `config.json`；构建和发布不会覆盖已有配置。
+构建时会将 `Resources/Defaults/config.json` 嵌入程序集，构建和发布均不写入 exe 同目录的 `config.json`。
 
 ## 许可协议
 

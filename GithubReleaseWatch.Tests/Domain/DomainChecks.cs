@@ -67,6 +67,31 @@ internal static class DomainChecks
             Check(new ProxyConfig { Enabled = true, Host = "http://localhost", Port = 80 }.ValidationError() != null, "protocol");
             Check(new ProxyConfig { Enabled = true, Host = "::1", Port = 7890 }.ValidationError() == null, "IPv6");
         });
+        Test("First load creates the embedded defaults and leaves existing config untouched", () =>
+        {
+            var root = Directory.CreateTempSubdirectory("GithubReleaseWatch-");
+            string path = Path.Combine(root.FullName, "config.json");
+            try
+            {
+                var defaults = ConfigStore.Load(path);
+                Check(File.Exists(path) && ConfigStore.LastError == null, "missing config was not created");
+                var saved = JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(path))!;
+                Check(saved.Repos.Single().Url == "https://github.com/BoyceLig/GithubReleaseWatch" &&
+                    saved.Repos.Single().Url == defaults.Repos.Single().Url && saved.Proxy is { Enabled: false } &&
+                    saved.Token == null && !saved.TokenEnabled, "first run did not use the default template");
+
+                const string existing = """{"Repos":[],"RefreshOnStartup":false,"CustomSetting":1}""";
+                File.WriteAllText(path, existing);
+                var loaded = ConfigStore.Load(path);
+                Check(!loaded.RefreshOnStartup && loaded.Repos.Count == 0 && File.ReadAllText(path) == existing, "existing config changed");
+
+                string blocked = Directory.CreateDirectory(Path.Combine(root.FullName, "blocked")).FullName;
+                var fallback = ConfigStore.Load(blocked);
+                Check(ConfigStore.LastError != null && fallback.Repos.Count == defaults.Repos.Count &&
+                    !root.EnumerateFiles("*.tmp").Any(), "failed creation lost defaults, error or temporary file cleanup");
+            }
+            finally { root.Delete(true); }
+        });
         Test("Config roundtrip, null collections and atomic failure preserve files", () =>
         {
             string root = Path.Combine(AppContext.BaseDirectory, "test-data", Guid.NewGuid().ToString("N"));

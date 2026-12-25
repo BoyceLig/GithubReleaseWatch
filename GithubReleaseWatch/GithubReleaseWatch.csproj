@@ -18,14 +18,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!--
-      配置文件：声明为 None 且永不复制。
-      为什么不用 CopyToOutputDirectory：那会在每次编译时把项目根的模板
-      覆盖到输出目录，抹掉用户在 exe 同目录维护的仓库列表。
-      为什么必须显式声明：不声明的话 MSBuild 会把它当"孤儿文件"，
-      增量构建时从输出目录删掉。
-    -->
-    <None Update="Resources\Defaults\config.json" TargetPath="config.json" CopyToOutputDirectory="Never" />
+    <!-- 模板内置到程序集，运行时的 config.json 只在首次启动时创建。 -->
+    <None Remove="Resources\Defaults\config.json" />
+    <EmbeddedResource Include="Resources\Defaults\config.json" LogicalName="DefaultConfig.json" />
     <!-- 图标随程序发布（窗口 Icon= 引用） -->
     <None Update="Resources\Icons\GithubReleaseWatch.ico" TargetPath="GithubReleaseWatch.ico" CopyToOutputDirectory="PreserveNewest" />
     <!-- 关于窗口头部用的大尺寸图标（256 PNG） -->
@@ -42,17 +37,5 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
     <InternalsVisibleTo Include="GithubReleaseWatch.Tests" />
   </ItemGroup>
-
-  <!--
-    种子配置：仅当输出目录里**不存在** config.json 时才补一份模板（首次构建）。
-    已存在的配置一律保留，绝不覆盖。
-  -->
-  <Target Name="CopySeedConfigIfMissing" AfterTargets="Build">
-    <Copy SourceFiles="$(MSBuildProjectDirectory)\Resources\Defaults\config.json" DestinationFiles="$(OutDir)config.json" Condition="!Exists('$(OutDir)config.json')" SkipUnchangedFiles="true" />
-  </Target>
-
-  <Target Name="PublishSeedConfigIfMissing" AfterTargets="Publish">
-    <Copy SourceFiles="$(MSBuildProjectDirectory)\Resources\Defaults\config.json" DestinationFiles="$(PublishDir)config.json" Condition="!Exists('$(PublishDir)config.json')" SkipUnchangedFiles="true" />
-  </Target>
 
 </Project>

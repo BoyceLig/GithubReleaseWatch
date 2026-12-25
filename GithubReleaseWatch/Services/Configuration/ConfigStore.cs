@@ -17,8 +17,7 @@ public static class ConfigStore
         LastError = null;
         try
         {
-            if (!File.Exists(path)) return new();
-            var config = JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(path), JsonOptions) ?? new();
+            var config = JsonSerializer.Deserialize<AppConfig>(ReadOrCreate(path), JsonOptions) ?? new();
             config.Repos ??= new();
             config.Repos = config.Repos.Where(r => r != null).ToList();
             foreach (var repo in config.Repos)
@@ -52,14 +51,33 @@ public static class ConfigStore
         }
     }
 
+    private static string ReadOrCreate(string path)
+    {
+        if (File.Exists(path)) return File.ReadAllText(path);
+
+        using var stream = typeof(ConfigStore).Assembly.GetManifestResourceStream("DefaultConfig.json")
+            ?? throw new IOException("内置默认配置缺失。");
+        using var reader = new StreamReader(stream);
+        string defaults = reader.ReadToEnd();
+        try { WriteAtomically(path, defaults, overwrite: false); }
+        catch (IOException) when (File.Exists(path))
+        {
+            // 检查后已有其他进程创建了配置，直接使用它。
+            return File.ReadAllText(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LastError = $"无法创建 config.json，暂用默认配置。请将程序放在可写目录。{ex.Message}";
+            Trace.WriteLine(LastError);
+        }
+        return defaults;
+    }
+
     public static bool Save(AppConfig config, string? path = null)
     {
-        path ??= DefaultPath;
-        string temporary = path + $".{Guid.NewGuid():N}.tmp";
         try
         {
-            File.WriteAllText(temporary, JsonSerializer.Serialize(config, JsonOptions));
-            File.Move(temporary, path, overwrite: true);
+            WriteAtomically(path ?? DefaultPath, JsonSerializer.Serialize(config, JsonOptions), overwrite: true);
             LastError = null;
             return true;
         }
@@ -68,6 +86,16 @@ public static class ConfigStore
             LastError = $"配置保存失败：{ex.Message}";
             Trace.WriteLine(LastError);
             return false;
+        }
+    }
+
+    private static void WriteAtomically(string path, string content, bool overwrite)
+    {
+        string temporary = path + $".{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllText(temporary, content);
+            File.Move(temporary, path, overwrite);
         }
         finally
         {

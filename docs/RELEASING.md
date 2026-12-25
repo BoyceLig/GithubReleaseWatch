@@ -40,8 +40,9 @@ GithubReleaseWatch-v1.0.2-win-arm64.zip.sha256
 
 - 使用目录发布，**不合并单文件**，DLL 与 exe 一同放入 ZIP。
 - 不携带 .NET Runtime；使用者需要对应架构的 **.NET 8 Desktop Runtime** 和 **WebView2 Runtime**。
-- 包内配置来自 `Resources/Defaults/config.json`，不使用开发机输出目录中的配置；模板包含 Token 或代理认证信息时会停止打包。
-- 排除 XML API 文档和 PDB 调试符号，保留运行所需的 DLL、图标、默认配置及许可证。
+- `Resources/Defaults/config.json` 作为默认模板嵌入程序集；模板包含 Token 或代理认证信息时会停止打包。
+- ZIP 不含独立的 `config.json`。程序启动时仅在 exe 同目录缺少该文件时创建，解压升级不会覆盖用户配置。
+- 排除 XML API 文档和 PDB 调试符号，保留运行所需的 DLL、图标及许可证。
 - CI 不运行 `--browser` 图形测试；真实浏览器回归仍可在本机交互桌面运行。
 
 ## 重试与权限

@@ -33,7 +33,6 @@ namespace GithubReleaseWatch
             RepoList.ItemsSource = Repos;
             ChkPrerelease.IsChecked = _config.ShowPrerelease;
             _initializing = false;
-            if (ConfigStore.LastError != null) TxtStatus.Text = ConfigStore.LastError;
 
             DetailsContent.Visibility = Visibility.Collapsed;
             if (Repos.Count > 0) RepoList.SelectedIndex = 0;
@@ -48,6 +47,7 @@ namespace GithubReleaseWatch
                     RightScrollViewer.ScrollChanged += RightScrollViewer_ScrollChanged;
 
                 if (_config.RefreshOnStartup) await RefreshAllAsync();
+                if (!_closed && ConfigStore.LastError is { } error) TxtStatus.Text = error;
                 await RefreshRateLimitAsync();
             };
 

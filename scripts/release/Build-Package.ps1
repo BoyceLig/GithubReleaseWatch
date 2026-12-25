@@ -14,13 +14,19 @@ $releaseDirectory = Join-Path $repositoryRoot 'artifacts/releases'
 $publishDirectory = Join-Path $releaseDirectory ("staging/$RuntimeIdentifier-" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $publishDirectory -Force | Out-Null
 $project = Join-Path $repositoryRoot 'GithubReleaseWatch/GithubReleaseWatch.csproj'
+$config = Get-Content -LiteralPath (Join-Path $repositoryRoot 'GithubReleaseWatch/Resources/Defaults/config.json') -Raw | ConvertFrom-Json
+if (-not [string]::IsNullOrWhiteSpace($config.Token) -or
+    -not [string]::IsNullOrWhiteSpace($config.Proxy.Username) -or
+    -not [string]::IsNullOrWhiteSpace($config.Proxy.Password)) {
+    throw 'Default configuration contains credentials. Do not include personal settings in a release.'
+}
 
 # Framework-dependent directory publish: preserve DLLs, never bundle into one EXE.
 dotnet publish $project -c Release -r $RuntimeIdentifier --self-contained false -o $publishDirectory `
     -p:PublishSingleFile=false -p:PublishTrimmed=false -p:DebugType=None -p:DebugSymbols=false
 if ($LASTEXITCODE -ne 0) { throw "Publish failed for $RuntimeIdentifier" }
 
-foreach ($name in @('GithubReleaseWatch.exe', 'GithubReleaseWatch.dll', 'config.json', 'LICENSE', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.Wpf.dll', 'Microsoft.Windows.SDK.NET.dll')) {
+foreach ($name in @('GithubReleaseWatch.exe', 'GithubReleaseWatch.dll', 'LICENSE', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.Wpf.dll', 'Microsoft.Windows.SDK.NET.dll')) {
     if (-not (Test-Path -LiteralPath (Join-Path $publishDirectory $name))) { throw "Missing package file: $name" }
 }
 $loaders = @(Get-ChildItem -LiteralPath $publishDirectory -Recurse -File -Filter 'WebView2Loader.dll')
@@ -43,11 +49,8 @@ foreach ($nativeFile in $nativeFiles) {
     finally { $reader.Dispose() }
 }
 
-$config = Get-Content -LiteralPath (Join-Path $publishDirectory 'config.json') -Raw | ConvertFrom-Json
-if (-not [string]::IsNullOrWhiteSpace($config.Token) -or
-    -not [string]::IsNullOrWhiteSpace($config.Proxy.Username) -or
-    -not [string]::IsNullOrWhiteSpace($config.Proxy.Password)) {
-    throw 'Default configuration contains credentials. Do not include personal settings in a release.'
+if (Get-ChildItem -LiteralPath $publishDirectory -Recurse -File -Filter 'config.json') {
+    throw 'config.json must be created on first launch, not included in the release.'
 }
 
 # XML reference documentation and debug symbols are not needed to run the application.
