@@ -1,7 +1,10 @@
 using System.IO;
 using System.Reflection;
 using System.Net.Http;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 using static GithubReleaseWatch.Tests.Program;
 
 namespace GithubReleaseWatch.Tests;
@@ -73,6 +76,40 @@ internal static class WindowChecks
                 Check(vm.VisibleReleases.All(r => r.IsExpanded), "expand all");
                 vm.SetCurrent("1.0");
                 Check(window.DetailsContent.IsVisible == false || window.DetailsContent.DataContext == vm, "details selection");
+            }
+            finally { window.Close(); }
+        });
+        await TestAsync("Preview header copies selected text without labels and tracks version changes", async () =>
+        {
+            static void CheckCopy(TextBox field, string expected)
+            {
+                string? copied = null;
+                DataObject.AddCopyingHandler(field, (_, e) =>
+                {
+                    e.CancelCommand(); // 只检查复制内容，不改动系统剪贴板。
+                    copied = e.DataObject.GetData(DataFormats.UnicodeText) as string;
+                });
+                ApplicationCommands.Copy.Execute(null, field);
+                Check(field.IsReadOnly && copied == expected, $"{field.Name}: selected '{field.SelectedText}', expected '{expected}', got '{copied}'");
+            }
+
+            var window = new MainWindow();
+            try
+            {
+                var vm = new RepoViewModel(new() { Owner = "concord-net", Repo = "FlClash", CurrentVersion = "v0.9.6" }, () => false);
+                vm.SetReleases([new() { TagName = "v0.9.7" }]);
+                window.Repos.Add(vm);
+                window.RepoList.SelectedItem = vm;
+                await Dispatcher.Yield(DispatcherPriority.Loaded);
+                Check(window.TxtRepoTitle.Text == vm.DisplayName, $"title binding: '{window.TxtRepoTitle.Text}'");
+                window.TxtRepoTitle.Select("concord-net/".Length, "FlClash".Length);
+                CheckCopy(window.TxtRepoTitle, "FlClash");
+                window.TxtCurrentVersion.SelectAll();
+                CheckCopy(window.TxtCurrentVersion, "v0.9.6");
+                window.TxtLatestVersion.SelectAll();
+                CheckCopy(window.TxtLatestVersion, "v0.9.7");
+                vm.SetCurrent("v0.9.7");
+                Check(window.TxtCurrentVersion.Text == "v0.9.7", "current version did not refresh");
             }
             finally { window.Close(); }
         });
