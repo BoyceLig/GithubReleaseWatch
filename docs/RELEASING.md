@@ -4,7 +4,7 @@
 
 ## 触发方式
 
-**仅推送版本标签时触发**，同时支持 `1.0.1` 和 `v1.0.1` 两种格式。普通分支推送、Pull Request 或单独修改版本号均不会触发。
+**仅推送版本标签时触发**，同时支持 `1.0.2` 和 `v1.0.2` 两种格式。普通分支推送、Pull Request 或单独修改版本号均不会触发。
 
 1. 修改 `GithubReleaseWatch/GithubReleaseWatch.csproj` 中的 `<Version>`，例如 `1.0.2`。
 2. 提交并推送代码，确保该提交包含发布工作流和 `scripts/release/` 脚本。
@@ -54,10 +54,10 @@ GithubReleaseWatch-v1.0.2-win-arm64.zip.sha256
 ## 本地验证
 
 ```powershell
-./scripts/release/Get-ReleaseVersion.ps1 -Tag v1.0.1
-./scripts/release/Build-Package.ps1 -Tag v1.0.1 -RuntimeIdentifier win-x64
-./scripts/release/Build-Package.ps1 -Tag v1.0.1 -RuntimeIdentifier win-x86
-./scripts/release/Build-Package.ps1 -Tag v1.0.1 -RuntimeIdentifier win-arm64
+./scripts/release/Get-ReleaseVersion.ps1 -Tag v1.0.2
+./scripts/release/Build-Package.ps1 -Tag v1.0.2 -RuntimeIdentifier win-x64
+./scripts/release/Build-Package.ps1 -Tag v1.0.2 -RuntimeIdentifier win-x86
+./scripts/release/Build-Package.ps1 -Tag v1.0.2 -RuntimeIdentifier win-arm64
 node --test scripts/release/Create-Draft.test.cjs
 ```
 

@@ -42,7 +42,7 @@
       "Url": "https://github.com/BoyceLig/GithubReleaseWatch",
       "Owner": "BoyceLig",
       "Repo": "GithubReleaseWatch",
-      "CurrentVersion": "v1.0.1"
+      "CurrentVersion": "1.0.2"
     }
   ],
   "ShowPrerelease": false,
@@ -72,7 +72,7 @@ GitHub 未认证请求的配额为 **60 次/小时**，且按**出口 IP** 统�
 
 ## 开发与验证
 
-当前版本：**1.0.1**。使用 .NET 8 SDK 构建：
+当前版本：**1.0.2**。使用 .NET 8 SDK 构建：
 
 ```powershell
 dotnet build GithubReleaseWatch.sln -c Release
@@ -88,7 +88,7 @@ dotnet run --project GithubReleaseWatch.Tests -- --browser
 
 ## 自动发布
 
-推送 `1.0.1` 或 `v1.0.1` 这样的版本标签后，GitHub Actions 自动校验版本、运行回归检查，并分别打包 Windows x64、x86、ARM64。
+推送 `1.0.2` 或 `v1.0.2` 这样的版本标签后，GitHub Actions 自动校验版本、运行回归检查，并分别打包 Windows x64、x86、ARM64。
 每个架构独立生成 ZIP，保留 exe、DLL、图标和许可证，**不合并单文件**，不附带用户配置文件。
 
 成功后会创建详情为空的 **草稿 Release** 并上传附件，你填写说明后再正式发布。普通代码推送或修改版本号不会触发打包。
