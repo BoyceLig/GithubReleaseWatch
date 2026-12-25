@@ -84,6 +84,33 @@ internal static class ApiChecks
             FakeHandler.Apply(new(_ => Task.FromResult(FakeHandler.Json("not-json"))));
             Check(!(await GitHubApi.GetRateLimitSnapshotAsync()).Ok, "malformed rate limit");
         });
+        await TestAsync("Release list supplies rendered HTML and keeps the original Markdown for copying", async () =>
+        {
+            const string source = "<!-- flclash:changelog:begin -->\n### Features\n- **profiles** Update";
+            const string html = "<h3>Features</h3><ul><li><strong>profiles</strong> Update</li></ul>";
+            var handler = new FakeHandler(request =>
+            {
+                Check(request.Method == HttpMethod.Get && request.Headers.Accept.SingleOrDefault()?.MediaType == "application/vnd.github.full+json",
+                    "release list must request both body and body_html");
+                return Task.FromResult(FakeHandler.Json(System.Text.Json.JsonSerializer.Serialize(new[] { new { body = source, body_html = html } })));
+            });
+            FakeHandler.Apply(handler);
+            var releases = (await GitHubApi.GetReleasesAsync("concord-net", "FlClash")).Releases;
+            await ReleaseMarkdownService.RenderAsync(releases, "concord-net", "FlClash");
+            var release = releases.Single();
+            Check(handler.Requests == 1 && release.Body == source, "extra request or changed Markdown");
+            Check(release.BodyHtml == GitHubHtmlPage.Wrap(html), "release HTML must be wrapped exactly once");
+        });
+        await TestAsync("Blank body_html still uses GitHub Markdown rendering", async () =>
+        {
+            var handler = new FakeHandler(request => Task.FromResult(request.Method == HttpMethod.Get
+                ? FakeHandler.Json("[{\"body\":\"### Features\",\"body_html\":\"  \"}]")
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<h3>Features</h3>") }));
+            FakeHandler.Apply(handler);
+            var releases = (await GitHubApi.GetReleasesAsync("a", "b")).Releases;
+            await ReleaseMarkdownService.RenderAsync(releases, "a", "b");
+            Check(handler.Requests == 2 && releases.Single().BodyHtml == GitHubHtmlPage.Wrap("<h3>Features</h3>"), "missing HTML fallback");
+        });
         await TestAsync("Empty release notes get a placeholder without a network call", async () =>
         {
             var handler = new FakeHandler(_ => throw new Exception("should not access network"));

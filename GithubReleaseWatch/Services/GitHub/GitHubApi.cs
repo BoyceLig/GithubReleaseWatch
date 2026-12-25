@@ -143,7 +143,8 @@ namespace GithubReleaseWatch
                 return new ReleasesResult(hit.Data, hit.RedirectedTo);
 
             var url = $"https://api.github.com/repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repo)}/releases?per_page=30";
-            using var response = await SendAsync(session.Http, url, session.Proxy);
+            // 同时获取供复制的 body 和 GitHub 已渲染的 body_html，避免逐条请求 /markdown。
+            using var response = await SendAsync(session.Http, url, session.Proxy, "application/vnd.github.full+json");
 
             if (response.StatusCode == HttpStatusCode.NotFound)
                 throw new InvalidOperationException(
@@ -293,11 +294,13 @@ namespace GithubReleaseWatch
         }
 
         /// <summary>发送请求，并把网络层异常翻译成可操作的提示。</summary>
-        private static async Task<HttpResponseMessage> SendAsync(HttpClient client, string url, ProxyConfig? proxy)
+        private static async Task<HttpResponseMessage> SendAsync(HttpClient client, string url, ProxyConfig? proxy, string? accept = null)
         {
             try
             {
-                return await client.GetAsync(url);
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                if (accept != null) request.Headers.Accept.ParseAdd(accept);
+                return await client.SendAsync(request);
             }
             catch (TaskCanceledException)
             {

@@ -56,6 +56,25 @@ internal static class BrowserChecks
             }
             finally { window.Close(); }
         });
+        await TestAsync("Narrow release cards wrap long links and preformatted lines without clipping", async () =>
+        {
+            string line = new string('x', 500);
+            var view = new GitHubMarkdownView { Html = GitHubHtmlPage.Wrap($"<p><a>{line}</a></p><pre>{line}\nEnd</pre>") };
+            var scroll = new ScrollViewer { Content = view, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+            var window = new Window { Width = 440, Height = 500, Content = scroll };
+            try
+            {
+                window.Show();
+                await WaitUntilAsync(() => view.Height > 80, "release content height");
+                var browser = (WebView2CompositionControl)view.Content!;
+                string fits = await browser.ExecuteScriptAsync("""
+                    [...document.querySelectorAll('.markdown-body, pre')].every(e =>
+                        e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().bottom <= innerHeight + 1)
+                    """);
+                Check(fits == "true", "release text extends outside the WebView");
+            }
+            finally { window.Close(); }
+        });
         await TestAsync("Main window card bindings preserve browsers during version edits and collapse", async () =>
         {
             var window = new MainWindow();
